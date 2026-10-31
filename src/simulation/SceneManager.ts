@@ -16,6 +16,8 @@ import { getActiveAgentSet, useTeamStore } from '../integration/store/teamStore'
 import { useUiStore } from '../integration/store/uiStore';
 import { AgentBehavior, ChatMessage } from '../types';
 import { BUBBLE_Y_OFFSET } from './constants';
+import { IS_REMOTE_CLIENT } from '../integration/remote/protocol';
+import { remoteChat } from '../integration/remote/client';
 
 /**
  * SceneManager — Visual Integration Layer.
@@ -58,10 +60,8 @@ export class SceneManager {
     this.resizeObserver = new ResizeObserver(() => this.onResize());
     this.resizeObserver.observe(container);
 
-    const activeSet = getActiveAgentSet();
-    this.simulation = new AgentSimulation(activeSet);
-    this.setCoreHandler((idx, text) => this.simulation!.handleUserMessage(idx, text));
-    
+    this.startSimulation(getActiveAgentSet());
+
     this.init();
     this.startWatchingCoreStore();
   }
@@ -220,7 +220,8 @@ export class SceneManager {
   public async sendMessage(text: string): Promise<void> {
     const { selectedNpcIndex, isThinking } = useUiStore.getState();
     if (selectedNpcIndex === null || isThinking) return;
-    useCoreStore.setState((s) => ({
+    // The server records the user's message itself in the self-hosted build.
+    if (!IS_REMOTE_CLIENT) useCoreStore.setState((s) => ({
       agentHistories: { ...s.agentHistories, [selectedNpcIndex!]: [...(s.agentHistories[selectedNpcIndex!] || []), { role: 'user', content: text }] }
     }));
     useUiStore.setState({ isThinking: true, isTyping: false });
@@ -230,13 +231,36 @@ export class SceneManager {
     } catch (err) {
       console.error('[SceneManager] sendMessage error:', err);
       useUiStore.setState({ isThinking: false });
+      if (IS_REMOTE_CLIENT) useUiStore.getState().setBYOKOpen(true, err instanceof Error ? err.message : String(err));
     }
   }
 
-  private reinitializeSimulation(activeSet: AgenticSystem) {
+  /**
+   * Runs the agents locally, or — in the self-hosted build — routes chat to
+   * the server, which runs the single shared simulation for all devices.
+   */
+  private startSimulation(activeSet: AgenticSystem) {
     if (this.simulation) this.simulation.dispose();
+    this.simulation = null;
+    if (IS_REMOTE_CLIENT) {
+      this.setCoreHandler(async (idx, text) => {
+        const { closeChat } = await remoteChat(idx, text);
+        if (closeChat) {
+          setTimeout(() => {
+            if (useUiStore.getState().isChatting) useUiStore.getState().setChatting(false);
+            useUiStore.getState().setSelectedNpc(null);
+          }, 3000);
+        }
+        return null;
+      });
+      return;
+    }
     this.simulation = new AgentSimulation(activeSet);
     this.setCoreHandler((idx, text) => this.simulation!.handleUserMessage(idx, text));
+  }
+
+  private reinitializeSimulation(activeSet: AgenticSystem) {
+    this.startSimulation(activeSet);
     if (this.driverManager) {
       const playerIndex = activeSet.user.index;
       this.driverManager.dispose();

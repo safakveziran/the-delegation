@@ -2,6 +2,8 @@ import { Eye, EyeOff, Trash2, X } from 'lucide-react';
 import React, { useState } from 'react';
 import { useUiStore } from '../integration/store/uiStore';
 import { DEFAULT_MODELS } from '../core/llm/constants';
+import { IS_REMOTE_CLIENT } from '../integration/remote/protocol';
+import { useRemoteStore } from '../integration/remote/client';
 
 interface BYOKModalProps {
   onClose: () => void;
@@ -45,6 +47,7 @@ const BYOKModal: React.FC<BYOKModalProps> = ({ onClose }) => {
   };
 
   const isSaved = !!llmConfig.apiKey;
+  const serverHasKey = useRemoteStore((s) => s.serverHasKey);
 
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center p-6 pointer-events-auto overflow-hidden">
@@ -81,8 +84,12 @@ const BYOKModal: React.FC<BYOKModalProps> = ({ onClose }) => {
                 <polyline points="7 7 17 7 17 17"></polyline>
               </svg>
             </a>
-            <p className="text-zinc-400 text-sm font-medium leading-relaxed max-w-[240px]">
-              Your key is stored locally and never leaves your browser.
+            <p className="text-zinc-400 text-sm font-medium leading-relaxed max-w-[280px]">
+              {IS_REMOTE_CLIENT
+                ? serverHasKey
+                  ? 'The key is stored on your server (GEMINI_API_KEY) and is never sent to this device.'
+                  : 'No key configured. Set GEMINI_API_KEY in the server .env file and restart it.'
+                : 'Your key is stored locally and never leaves your browser.'}
             </p>
           </div>
 
@@ -117,6 +124,7 @@ const BYOKModal: React.FC<BYOKModalProps> = ({ onClose }) => {
           })()}
 
 
+          {!IS_REMOTE_CLIENT && (<>
           {/* API Key input */}
           <div className="mb-10">
             <label className="block text-[11px] font-black uppercase tracking-[0.2em] text-zinc-300 mb-4 ml-1">
@@ -161,6 +169,7 @@ const BYOKModal: React.FC<BYOKModalProps> = ({ onClose }) => {
               Save
             </button>
           </div>
+          </>)}
         </div>
       </div>
     </div>

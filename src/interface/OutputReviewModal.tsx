@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { useCoreStore } from '../integration/store/coreStore'
 import { useActiveTeam } from '../integration/store/teamStore'
 import { useSceneManager } from '../simulation/SceneContext'
+import { IS_REMOTE_CLIENT } from '../integration/remote/protocol'
+import { remoteGenerateFinal } from '../integration/remote/client'
 import {
   Sparkles,
   Settings2,
@@ -48,6 +50,10 @@ export function OutputReviewModal() {
   if (!isReviewingOutput) return null
 
   const handleGenerate = async () => {
+    if (IS_REMOTE_CLIENT) {
+      await remoteGenerateFinal(prompt, params).catch((err) => console.error('[OutputReview]', err))
+      return
+    }
     const brain = scene?.getLeadBrain()
     if (brain) {
       // Trigger the actual generation

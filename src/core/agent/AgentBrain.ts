@@ -2,10 +2,11 @@ import { LLMMessage } from '../llm/types';
 import { GeminiProvider } from '../llm/providers/GeminiProvider';
 import { useUiStore } from '../../integration/store/uiStore';
 import { useCoreStore } from '../../integration/store/coreStore';
-import { useTeamStore } from '../../integration/store/teamStore';
+import { getActiveAgentSet } from '../../integration/store/teamStore';
 import { ToolRegistry } from './ToolRegistry';
 import { PromptBuilder } from './PromptBuilder';
-import { AGENTIC_SETS, AgentNode } from '../../data/agents';
+import { AgentNode } from '../../data/agents';
+import { AssetType, postProcessAsset } from '../llm/assetHooks';
 
 export interface BrainHost {
   data: AgentNode;
@@ -41,9 +42,7 @@ export class AgentBrain {
       if (!llmConfig.apiKey) throw new Error('Gemini API key is required');
       const provider = new GeminiProvider(llmConfig.apiKey);
       const model = this.host.data.model || llmConfig.model;
-      const teamId = useTeamStore.getState().selectedAgentSetId;
-      const activeTeam = useTeamStore.getState().customSystems.find(s => s.id === teamId)
-        || AGENTIC_SETS.find(s => s.id === teamId);
+      const activeTeam = getActiveAgentSet();
 
       const hasVisionSupport = activeTeam?.outputType === 'image' || activeTeam?.outputType === 'video';
 
@@ -192,9 +191,7 @@ export class AgentBrain {
 
   private async handleFinalAssetGeneration(prompt: string) {
     const core = useCoreStore.getState();
-    const teamId = useTeamStore.getState().selectedAgentSetId;
-    const activeTeam = useTeamStore.getState().customSystems.find(s => s.id === teamId)
-      || AGENTIC_SETS.find(s => s.id === teamId);
+    const activeTeam = getActiveAgentSet();
 
     if (!activeTeam) return;
 
@@ -224,9 +221,7 @@ export class AgentBrain {
 
   public async processFinalAsset(prompt: string, options: any) {
     const core = useCoreStore.getState();
-    const teamId = useTeamStore.getState().selectedAgentSetId;
-    const activeTeam = useTeamStore.getState().customSystems.find(s => s.id === teamId)
-      || AGENTIC_SETS.find(s => s.id === teamId);
+    const activeTeam = getActiveAgentSet();
 
     if (!activeTeam) return;
 
@@ -284,8 +279,11 @@ export class AgentBrain {
         taskId: undefined
       });
 
+      const assetType: AssetType = activeTeam.outputType === 'music' ? 'audio' : activeTeam.outputType as AssetType;
+      assetContent = await postProcessAsset(assetType, assetContent);
+
       core.setFinalOutput(prompt);
-      core.setFinalAsset(activeTeam.outputType === 'music' ? 'audio' : activeTeam.outputType as any, assetContent);
+      core.setFinalAsset(assetType, assetContent);
       core.setPhase('done');
       core.setFinalOutputOpen(true);
     } catch (error) {

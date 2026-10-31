@@ -6,6 +6,10 @@ import { useActiveTeam } from '../integration/store/teamStore'
 import { Loader2, Download } from 'lucide-react'
 import { TeamOutputBadge } from './components/TeamOutputBadge'
 
+/** Assets are raw base64 in the browser build, or a /media/ URL when self-hosted. */
+const assetSrc = (content: string, mime: string) =>
+  /^(data:|https?:|\/)/.test(content) ? content : `data:${mime};base64,${content}`;
+
 export function FinalOutputModal() {
   const {
     isFinalOutputOpen,
@@ -33,10 +37,10 @@ export function FinalOutputModal() {
 
     const link = document.createElement('a');
     if (finalAssetType === 'image') {
-      link.href = `data:image/png;base64,${finalAssetContent}`;
+      link.href = assetSrc(finalAssetContent, 'image/png');
       link.download = `agentic-image-${Date.now()}.png`;
     } else if (finalAssetType === 'audio') {
-      link.href = `data:audio/mp3;base64,${finalAssetContent}`;
+      link.href = assetSrc(finalAssetContent, 'audio/mp3');
       link.download = `agentic-audio-${Date.now()}.mp3`;
     } else if (finalAssetType === 'video') {
       link.href = finalAssetContent; // It's usually a URL
@@ -69,7 +73,7 @@ export function FinalOutputModal() {
         <div className="space-y-4">
           <div className="relative group">
             <img
-              src={`data:image/png;base64,${finalAssetContent}`}
+              src={assetSrc(finalAssetContent, 'image/png')}
               alt="Final Generated Asset"
               className="w-full rounded-2xl shadow-xl border border-black/5"
             />
@@ -94,7 +98,7 @@ export function FinalOutputModal() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row items-center gap-3 p-3 bg-white border border-zinc-100 rounded-2xl shadow-sm">
             <audio controls className="flex-1 h-9">
-              <source src={`data:audio/mp3;base64,${finalAssetContent}`} type="audio/mp3" />
+              <source src={assetSrc(finalAssetContent, 'audio/mp3')} type="audio/mp3" />
               Your browser does not support the audio element.
             </audio>
             <button

@@ -5,6 +5,7 @@ import { DEFAULT_MODELS, AVAILABLE_MODELS } from '../../core/llm/constants';
 import { calculateCost } from '../../core/llm/pricing';
 import { useTeamStore } from './teamStore';
 import { useUiStore } from './uiStore';
+import { IS_REMOTE_CLIENT } from '../remote/protocol';
 
 export type TaskStatus = 'scheduled' | 'on_hold' | 'in_progress' | 'done'
 
@@ -482,8 +483,10 @@ export const useCoreStore = create<CoreState>()(
   )
 )
 
-// Sync resetProject whenever the active team changes
+// Sync resetProject whenever the active team changes.
+// In the self-hosted client the server performs this reset itself.
 useTeamStore.subscribe((state, prevState) => {
+  if (IS_REMOTE_CLIENT) return;
   if (state.selectedAgentSetId !== prevState.selectedAgentSetId) {
     useCoreStore.getState().resetProject();
   }

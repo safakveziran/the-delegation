@@ -36,6 +36,17 @@ npm run dev
 
 3. **Open the app:** Navigate to the local URL shown in your terminal (usually `http://localhost:3000/the-delegation`).
 
+## Self-hosting (multi-device, with login)
+
+Run the agents on your own computer and reach the same live office from any device, behind a password, on your own subdomain (via Cloudflare Tunnel):
+
+```bash
+cp .env.example .env   # set APP_USERNAME, APP_PASSWORD, GEMINI_API_KEY, CLOUDFLARE_TUNNEL_TOKEN
+docker compose up -d --build
+```
+
+Step-by-step guide (Turkish): [docs/KENDI-SUNUCUNDA-CALISTIR.md](docs/KENDI-SUNUCUNDA-CALISTIR.md)
+
 ## Features
 
 ### Agentic AI System (v0.2.0)

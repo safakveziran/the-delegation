@@ -1,10 +1,12 @@
-import { Info, KeyRound, Maximize2, Settings } from 'lucide-react';
+import { Info, KeyRound, LogOut, Maximize2, Settings } from 'lucide-react';
 import React, { useState } from 'react';
 import packageJson from '../../package.json';
 import { useCoreStore } from '../integration/store/coreStore';
 import { useUiStore } from '../integration/store/uiStore';
 import BYOKModal from './BYOKModal';
 import InfoModal from './InfoModal';
+import { IS_REMOTE_CLIENT } from '../integration/remote/protocol';
+import { useRemoteStore } from '../integration/remote/client';
 
 const version = packageJson.version;
 
@@ -12,7 +14,8 @@ const Header: React.FC = () => {
   const { llmConfig, isBYOKOpen, setBYOKOpen } = useUiStore();
   const { setViewMode } = useCoreStore();
   const [isInfoOpen, setIsInfoOpen] = useState(false);
-  const hasKey = !!llmConfig.apiKey;
+  const { status: connection, serverHasKey } = useRemoteStore();
+  const hasKey = IS_REMOTE_CLIENT ? serverHasKey : !!llmConfig.apiKey;
 
   const handleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -89,6 +92,15 @@ const Header: React.FC = () => {
           >
             <Maximize2 size={16} />
           </button>
+          {IS_REMOTE_CLIENT && (
+            <span
+              className="flex items-center gap-1.5 text-[10px] font-medium text-zinc-400 px-1"
+              title={connection === 'online' ? 'Connected to your server' : 'Reconnecting to your server…'}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${connection === 'online' ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`} />
+              <span className="hidden sm:inline">{connection === 'online' ? 'Live' : 'Offline'}</span>
+            </span>
+          )}
           <button
             onClick={() => setBYOKOpen(true)}
             className="relative text-zinc-400 hover:text-darkDelegation transition-colors p-1"
@@ -99,6 +111,17 @@ const Header: React.FC = () => {
               <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400" />
             )}
           </button>
+          {IS_REMOTE_CLIENT && (
+            <form method="post" action="/logout" className="flex">
+              <button
+                type="submit"
+                className="text-zinc-400 hover:text-darkDelegation transition-colors p-1 cursor-pointer"
+                title="Sign out"
+              >
+                <LogOut size={16} />
+              </button>
+            </form>
+          )}
         </div>
       </div>
 

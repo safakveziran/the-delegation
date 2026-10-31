@@ -1,7 +1,6 @@
 import { AgentActionContext } from '../ToolRegistry';
 import { useCoreStore } from '../../../integration/store/coreStore';
-import { useTeamStore } from '../../../integration/store/teamStore';
-import { AGENTIC_SETS } from '../../../data/agents';
+import { getActiveAgentSet } from '../../../integration/store/teamStore';
 
 export function deliverProject(agent: AgentActionContext, args: { output: string }): boolean {
   const store = useCoreStore.getState();
@@ -22,9 +21,7 @@ export function deliverProject(agent: AgentActionContext, args: { output: string
     return false;
   }
 
-  const teamId = useTeamStore.getState().selectedAgentSetId;
-  const activeTeam = useTeamStore.getState().customSystems.find(s => s.id === teamId) 
-    || AGENTIC_SETS.find(s => s.id === teamId);
+  const activeTeam = getActiveAgentSet();
   const isMultimodal = activeTeam?.outputType && activeTeam.outputType !== 'text';
 
   if (isMultimodal) {

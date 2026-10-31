@@ -1,6 +1,6 @@
-import { AgentNode, AGENTIC_SETS } from '../../data/agents';
+import { AgentNode } from '../../data/agents';
 import { useCoreStore } from '../../integration/store/coreStore';
-import { useTeamStore } from '../../integration/store/teamStore';
+import { getActiveAgentSet } from '../../integration/store/teamStore';
 
 export class PromptBuilder {
   /**
@@ -35,9 +35,7 @@ export class PromptBuilder {
         }).join('\n\n')
       : 'Empty';
 
-    const selectedTeamId = useTeamStore.getState().selectedAgentSetId;
-    const activeTeam = useTeamStore.getState().customSystems.find(s => s.id === selectedTeamId) 
-      || AGENTIC_SETS.find(s => s.id === selectedTeamId);
+    const activeTeam = getActiveAgentSet();
       
     const referenceImages = useCoreStore.getState().referenceImages;
     const hasImages = referenceImages.length > 0 && (activeTeam?.outputType === 'image' || activeTeam?.outputType === 'video');

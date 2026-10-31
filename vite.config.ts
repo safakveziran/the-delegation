@@ -6,7 +6,9 @@ import {defineConfig, loadEnv} from 'vite';
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
   return {
-    base: '/the-delegation/',
+    // GitHub Pages serves the app under /the-delegation/; the self-hosted
+    // server (`--mode server`) serves it from the root of its own domain.
+    base: mode === 'server' ? '/' : '/the-delegation/',
     plugins: [react(), tailwindcss()],
     define: {
       'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),

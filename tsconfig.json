@@ -22,6 +22,14 @@
     },
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": ["vite/client"]
-  }
+    "types": [
+      "vite/client"
+    ]
+  },
+  "exclude": [
+    "server",
+    "node_modules",
+    "dist",
+    "dist-server"
+  ]
 }
